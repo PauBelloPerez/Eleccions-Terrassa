@@ -1,0 +1,7 @@
+cat > static.json <<EOF
+{
+  "root": ".",
+  "clean_urls": true,
+  "https_only": true
+}
+EOF
