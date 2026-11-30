@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eleccions Generals 2026 · Terrassa</title>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.10.0/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.10.0/mapbox-gl.css" rel="stylesheet" />
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        #popup-container {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 1;
+            width: 350px;
+        }
+        .popup-header {
+            background-color: #374547;
+            color: #fff;
+            padding: 5px 10px;
+            border-top-left-radius: 5px;
+            border-top-right-radius: 5px;
+        }
+        .color-circle {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .psc { background-color: #FF0000; }
+        .erc { background-color: yellow; }
+        .junts { background-color: #00C3B2; }
+        .vox { background-color: #63BE21; }
+        .cup { background-color: #FFEF01; }
+        .comuns { background-color: #B8D856; }
+        .cs { background-color: orangered; }
+        .pp { background-color: #0198CB; }
+        .pacma { background-color: #00FF7F; }
+        .txt { background-color: #1f1d1d;}
+        .popup-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .popup-table th, .popup-table td {
+            text-align: left;
+            padding: 5px;
+        }
+        .popup-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .popup-table td {
+            border-bottom: 1px solid #ddd;
+        }
+        .legend {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 1;
+        }
+        .legend .legend-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .legend .legend-scale {
+            display: flex;
+            align-items: center;
+        }
+        .legend .legend-scale div {
+            height: 20px;
+            border-right: 1px solid #fff;
+        }
+        .legend .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+        }
+        .legend .legend-labels span {
+            font-size: 12px;
+        }
+        .back-button {
+            position: fixed;
+            top: 100px; /* Ajusta esta cantidad según tu preferencia */
+            left: 10px; /* Ajusta esta cantidad según tu preferencia */
+            z-index: 999; /* Asegura que el botón esté sobre otros elementos si es necesario */
+            padding: 10px 50px;
+            background-color: #B5B5B5; /* Color de fondo del botón */
+            color: #000000; /* Color del texto del botón */
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 5px;
+        }
+        .summary-button {
+        position: fixed;
+        top: 150px;
+        left: 10px;
+        z-index: 999;
+        padding: 10px 30px;
+        background-color: #B5B5B5;
+        color: #000000;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        border-radius: 5px;
+    }
+    #summary-popup {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        background: white;
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        z-index: 1000;
+        width: 370px;
+        display: none;
+    }
+    .bar-color-container {
+            height: 10px; /* Altura de la barra */
+            background-color: #f2f2f2; /* Color de fondo de la barra base */
+            width: 100%; /* Ancho total */
+            position: relative; /* Posición relativa para alinear las barras de colores */
+            border: 1px solid #ccc; /* Borde opcional para la barra base */
+            box-sizing: border-box; /* Incluir el borde en el cálculo del tamaño total */
+            margin-bottom: 10px;
+        }
+
+
+        .bar-color {
+            height: 100%; /* Altura completa de la barra */
+            position: absolute; /* Posición absoluta para superponer las barras de colores */
+            top: 0; /* Alinear en la parte superior */
+            left: 0; /* Alinear desde la izquierda */
+            background-color: #01DFD7; /* Color base de la barra */
+            transition: width 0.3s ease; /* Transición suave para el cambio de ancho */
+        }
+
+
+        /* Estilos específicos para cada partido */
+        .psc-bar { background-color: #FF0000; }
+        .erc-bar { background-color: yellow; }
+        .junts-bar { background-color: #00C3B2; }
+        .comuns-bar { background-color: #6e236e; }
+        .cup-bar { background-color: #FFEF01; }
+        .vox-bar { background-color: #63BE21; }
+        .pp-bar { background-color: #0198CB; }
+        .pacma-bar { background-color: #00FF7F; }
+        .cs-bar { background-color: orangered;}
+        .txt-bar { background-color: #1f1d1d;}
+        .participation {
+    float: right;
+    margin-right: 20px;
+    font-weight: bold;
+}
+        .psc, .psc-bar { background-color: #FF0000; }
+        .junts, .junts-bar { background-color: #00C3B2; }
+        .erc, .erc-bar { background-color: #FFD700; }
+        .vox, .vox-bar { background-color: #63BE21; }
+        .pp, .pp-bar { background-color: #0198CB; }
+        .comuns, .comuns-bar { background-color: #B8D856; }
+        .salf, .salf-bar { background-color: #EC7B27; }
+        .alhora, .alhora-bar { background-color: #4868AB; }
+        .fo, .fo-bar { background-color: #777777; }
+        .pctc, .pctc-bar { background-color: #999999; }
+        .d21, .d21-bar { background-color: #777777; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="popup-container" style="display: none;"></div>
+    <div class="legend">
+        <div class="legend-title">Distribución de los votos</div>
+        <div class="legend-scale">
+            <div style="background: #ffc2c2; width: 70px;"></div>
+            <div style="background: #ff9999; width: 70px"></div>
+            <div style="background: #ff6666; width: 70px"></div>
+            <div style="background: #ff3333; width: 70px"></div>
+            <div style="background: #ff0000; width: 70px"></div>
+        </div>
+        <div class="legend-labels">
+            <span>15%</span>
+            <span>25%</span>
+            <span>35%</span>
+            <span>45%</span>
+            <span>50%</span>
+        </div>
+    </div>
+    <button class="back-button" onclick="goBack()">Inici</button>
+    <button class="summary-button" onclick="toggleSummaryPopup()">Resultats</button>
+<div id="summary-popup" style="display: none;">
+    <div class="popup-header" style="display: flex; justify-content: space-between;">
+        <span>Resultats</span>
+        <span id="participation-percentage">Participació: —</span>
+    </div>
+    <table class="popup-table">
+        <thead>
+            <tr>
+                <th>Partit</th>
+                <th>Vots</th>
+                <th>%</th>
+                <th>Percentatge</th>
+            </tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+    </table>
+</div>
+    <script>
+(async function () {
+  mapboxgl.accessToken =
+    "pk.eyJ1IjoicGF1YmVsbG9wZXJleiIsImEiOiJjbHdtNjhmcXMwY2d6MmlyejNycXRwZzVsIn0.2Wly8_VtO0BfDMgmfYfxNw";
+
+  const map = new mapboxgl.Map({
+    container: "map",
+    style: "mapbox://styles/mapbox/streets-v11",
+    center: [2.0, 41.5632],
+    zoom: 12,
+  });
+
+  // Para tus botones del HTML
+  window.goBack = function () {
+    window.history.back();
+  };
+
+  // Sincronización con iframe / parent (lo mantengo tal cual lo tenías)
+  window.addEventListener("message", function (event) {
+    if (event.data.action === "setView") {
+      map.setCenter(event.data.center);
+      map.setZoom(event.data.zoom);
+    } else if (event.data.action === "getView") {
+      const center = map.getCenter();
+      const zoom = map.getZoom();
+      event.source.postMessage(
+        { action: "viewChanged", center: [center.lng, center.lat], zoom: zoom },
+        event.origin
+      );
+    }
+  });
+
+  map.on("moveend", function () {
+    const center = map.getCenter();
+    const zoom = map.getZoom();
+    window.parent.postMessage(
+      { action: "viewChanged", center: [center.lng, center.lat], zoom: zoom },
+      "*"
+    );
+  });
+
+  map.addControl(new mapboxgl.NavigationControl(), "top-right");
+  map.addControl(new mapboxgl.FullscreenControl(), "top-right");
+
+  // CSV separat al costat d'aquest HTML. Els percentatges es calculen amb els vots sense arrodonir.
+  function parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const table = [];
+    let row = [], field = '', quoted = false;
+    for (let i=0; i<text.length; i++) {
+      const c=text[i];
+      if (c === '"') {
+        if (quoted && text[i+1] === '"') {field += '"'; i++;}
+        else quoted = !quoted;
+      } else if (c === ',' && !quoted) {row.push(field); field='';}
+      else if ((c === '\n' || c === '\r') && !quoted) {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(field);
+        if (row.some(value => value !== '')) table.push(row);
+        row=[]; field='';
+      } else field += c;
+    }
+    if (quoted) throw new Error('El CSV conté cometes sense tancar');
+    row.push(field);
+    if (row.some(value => value !== '')) table.push(row);
+    return table;
+  }
+  async function readElectionCsv() {
+    const response = await fetch('EleccionsGenerals2026.csv');
+    if (!response.ok) throw new Error('No es troba EleccionsGenerals2026.csv al costat del fitxer HTML');
+    const table = parseCsv(await response.text());
+    if (table.length < 2) throw new Error('El CSV no conté resultats');
+    const columns = table.shift();
+    const names = ['Districte','Secció','Censo Total','Votos Totales','Votos Nulos','Votos Blancos',
+      'PSC','JxCat','ERC','VOX','PP','COMUNS-FRONT AMPLI','SALF','ALHORA','FO','PCTC','D21'];
+    const indices = names.map(name => {
+      const index = columns.indexOf(name);
+      if (index < 0) throw new Error('Falta la columna ' + name + ' al CSV');
+      return index;
+    });
+    const seen = new Set();
+    return table.map(record => {
+      const row = indices.map(i => {
+        if (record[i] == null || record[i].trim() === '') throw new Error('Hi ha valors buits al CSV');
+        const value = Number(record[i]);
+        if (!Number.isInteger(value) || value < 0) throw new Error('Valor no vàlid al CSV: ' + record[i]);
+        return value;
+      });
+      const key = row[0] + '-' + row[1];
+      if (seen.has(key)) throw new Error('Secció repetida al CSV: ' + key);
+      seen.add(key);
+      if (!row[0] || !row[1] || row[3] > row[2] || row[3] !== row[4] + row[5] + row.slice(6).reduce((a,b)=>a+b,0))
+        throw new Error('Revisa els totals de la secció ' + key);
+      return row;
+    });
+  }
+  const electionRows = await readElectionCsv();
+  const electionParties = [{"label": "PSC", "slug": "psc", "color": "#FF0000"}, {"label": "Junts", "slug": "junts", "color": "#00C3B2"}, {"label": "ERC", "slug": "erc", "color": "#FFD700"}, {"label": "VOX", "slug": "vox", "color": "#63BE21"}, {"label": "PP", "slug": "pp", "color": "#0198CB"}, {"label": "Comuns-FA", "slug": "comuns", "color": "#B8D856"}, {"label": "SALF", "slug": "salf", "color": "#EC7B27"}, {"label": "Alhora", "slug": "alhora", "color": "#4868AB"}, {"label": "FO", "slug": "fo", "color": "#777777"}, {"label": "PCTC", "slug": "pctc", "color": "#999999"}, {"label": "D21", "slug": "d21", "color": "#777777"}];
+  const sectionKey = (district, section) => `${Number(district)}-${Number(section)}`;
+  const resultsBySection = new Map(electionRows.map(row => [sectionKey(row[0], row[1]), row]));
+  const percent = (votes, total) => total ? votes * 100 / total : 0;
+
+  function hexToRgb(hex) {
+    const value = parseInt(hex.slice(1), 16);
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  }
+  function getColorForPercentage(party, percentage) {
+    const item = electionParties.find(p => p.label === party);
+    const starts = {PSC:'#ffe3e3', Junts:'#a5bebc', VOX:'#d5f5d1', ERC:'#ffffb2', PP:'#d1ecf9', 'Comuns-FA':'#ebc2eb'};
+    const start = hexToRgb(starts[party] || '#eeeeee');
+    const end = hexToRgb(item.color);
+    const factor = Math.min(1, Math.max(0, percentage / 51));
+    return '#' + start.map((v,i) => Math.round(v + factor * (end[i]-v)).toString(16).padStart(2,'0')).join('');
+  }
+  function determineColor(properties) {
+    if (!properties.hasResults) return '#cccccc';
+    const winner = electionParties.reduce((best, p) => properties['% ' + p.label] > properties['% ' + best.label] ? p : best);
+    return getColorForPercentage(winner.label, properties['% ' + winner.label]);
+  }
+
+  // Només s'utilitza la geometria del mapa anterior: totes les dades electorals es substitueixen.
+  let electionDataPromise;
+  function loadElectionData() {
+    if (!electionDataPromise) {
+      electionDataPromise = fetch(
+        'https://api.mapbox.com/datasets/v1/paubelloperez/clxxnmb0zduc01nlm9a2jhin0/features?access_token=' + mapboxgl.accessToken
+      ).then(response => {
+        if (!response.ok) throw new Error('No s’han pogut carregar les seccions censals');
+        return response.json();
+      }).then(data => {
+        const matched = new Set();
+        data.features.forEach(feature => {
+          const old = feature.properties;
+          const district = Number(old.CDIS), section = Number(old.CSEC);
+          const key = sectionKey(district, section);
+          const row = resultsBySection.get(key);
+          const properties = {CDIS:district, CSEC:section, hasResults:!!row};
+          if (row) {
+            matched.add(key);
+            Object.assign(properties, {Censo:row[2], Vots:row[3], VOTS_NULS:row[4], VOTS_BLANCS:row[5],
+              VOTS_VALIDS:row[3]-row[4], 'Participació':percent(row[3],row[2])});
+            electionParties.forEach((p,i) => {
+              properties['Vots ' + p.label] = row[6+i];
+              properties['% ' + p.label] = percent(row[6+i], row[3]-row[4]);
+            });
+          }
+          feature.properties = properties;
+        });
+        if (matched.size !== resultsBySection.size) {
+          throw new Error('Falten seccions al mapa: ' + [...resultsBySection.keys()].filter(k => !matched.has(k)).join(', '));
+        }
+        return data;
+      });
+    }
+    return electionDataPromise;
+  }
+  function showMapError(error) {
+    console.error(error);
+    const panel = document.getElementById('popup-container');
+    panel.textContent = error.message;
+    panel.style.display = 'block';
+  }
+
+  // ----- MAPA + HOVER -----
+  const popupContainer = document.getElementById("popup-container");
+  let hoveredId = null;
+
+  loadElectionData()
+    .then((data) => {
+      // Asegurar id numérico para feature-state
+      data.features.forEach((feature, index) => {
+        feature.id = index;
+        feature.properties.color = determineColor(feature.properties);
+      });
+
+      function addElectionLayers() {
+        map.addSource("secciones-censales", {
+          type: "geojson",
+          data: data,
+        });
+
+        map.addLayer({
+          id: "secciones-censales-layer",
+          type: "fill",
+          source: "secciones-censales",
+          paint: {
+            "fill-color": ["get", "color"],
+            "fill-opacity": 0.7,
+          },
+        });
+
+        // LÍNEAS con hover usando feature-state (esto es lo que pedías)
+        map.addLayer({
+          id: "secciones-censales-lines",
+          type: "line",
+          source: "secciones-censales",
+          paint: {
+            "line-color": [
+              "case",
+              ["boolean", ["feature-state", "hover"], false],
+              "#000",
+              "#000",
+            ],
+            "line-width": [
+              "case",
+              ["boolean", ["feature-state", "hover"], false],
+              3,
+              0.5,
+            ],
+          },
+        });
+
+        // --- POPUP + HOVER ---
+        map.on("mousemove", "secciones-censales-layer", function (e) {
+          if (!e.features || !e.features.length) return;
+
+          map.getCanvas().style.cursor = "pointer";
+
+          const feature = e.features[0];
+          const properties = feature.properties;
+          const id = feature.id;
+
+          // quitar hover anterior
+          if (hoveredId !== null && hoveredId !== id) {
+            map.setFeatureState(
+              { source: "secciones-censales", id: hoveredId },
+              { hover: false }
+            );
+          }
+
+          // poner hover nuevo
+          if (hoveredId !== id) {
+            hoveredId = id;
+            map.setFeatureState(
+              { source: "secciones-censales", id: hoveredId },
+              { hover: true }
+            );
+          }
+
+          if (!properties.hasResults) return;
+          const participation = parseFloat(properties["Participació"]);
+          const participationText = isNaN(participation)
+            ? ""
+            : `${participation.toFixed(2)}%`;
+
+          const content = `
+            <div class="popup-header" style="background-color: ${determineColor(
+              properties
+            )};">
+              <strong>Districte: ${properties.CDIS}</strong><br>
+              <strong style="float: right;">Participació: ${participationText}</strong>
+              <strong>Secció censal: ${properties.CSEC}</strong><br>
+            </div>
+            <table class="popup-table">
+              <tr><th>Partit</th><th>Percentatge</th><th>Vots</th></tr>
+
+              ${electionParties.map(p => `
+              <tr>
+                <td><span class="color-circle ${p.slug}"></span>${p.label}</td>
+                <td><strong>${properties['% ' + p.label].toFixed(2)}%</strong></td>
+                <td>${properties['Vots ' + p.label]}</td>
+              </tr>`).join('')}
+            </table>
+          `;
+
+          popupContainer.innerHTML = content;
+          popupContainer.style.display = "block";
+        });
+
+        map.on("mouseleave", "secciones-censales-layer", function () {
+          map.getCanvas().style.cursor = "";
+
+          if (hoveredId !== null) {
+            map.setFeatureState(
+              { source: "secciones-censales", id: hoveredId },
+              { hover: false }
+            );
+            hoveredId = null;
+          }
+
+          popupContainer.style.display = "none";
+        });
+      }
+      if (map.loaded()) addElectionLayers();
+      else map.once("load", addElectionLayers);
+    })
+    .catch(showMapError);
+
+  // ----- POPUP DE RESUMEN (Resultats) -----
+  window.toggleSummaryPopup = function () {
+    const popup = document.getElementById("summary-popup");
+    if (popup.style.display === "none") {
+      popup.style.display = "block";
+      calculateSummaries();
+    } else {
+      popup.style.display = "none";
+    }
+  };
+
+  function calculateSummaries() {
+    // El resum es calcula directament dels resultats 2026, una vegada per secció.
+    const totalElectors = electionRows.reduce((sum, row) => sum + row[2], 0);
+    const totalVotants = electionRows.reduce((sum, row) => sum + row[3], 0);
+    const totalValidVotes = electionRows.reduce((sum, row) => sum + row[3] - row[4], 0);
+    const parties = electionParties.map((p,i) => ({...p,
+      votes: electionRows.reduce((sum, row) => sum + row[6+i], 0)
+    })).sort((a,b) => b.votes-a.votes);
+    const summaryBody = document.getElementById('summary-body');
+    summaryBody.innerHTML = '';
+    parties.forEach(({label,slug,votes}) => {
+      const percentage = percent(votes,totalValidVotes).toFixed(2);
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><span class="color-circle ${slug}"></span>${label}</td>
+        <td>${votes.toLocaleString()}</td>
+        <td>${percentage}%</td>
+        <td><div class="bar-color-container"><div class="bar-color ${slug}-bar" style="width: ${percentage}%"></div></div></td>`;
+      summaryBody.appendChild(row);
+    });
+    document.getElementById('participation-percentage').textContent = `Participació: ${percent(totalVotants,totalElectors).toFixed(2)}%`;
+  }
+
+  calculateSummaries();
+})().catch(error => {
+  console.error(error);
+  const panel = document.getElementById('popup-container');
+  panel.textContent = location.protocol === 'file:'
+    ? 'Obre aquest HTML amb Live Server de VS Code per poder llegir el CSV.'
+    : error.message;
+  panel.style.display = 'block';
+});
+</script>
+
+</body>
+</html>
